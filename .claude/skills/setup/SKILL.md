@@ -252,6 +252,21 @@ sudo systemctl daemon-reload
 ```
 Replace `USERNAME` with the actual username (from `whoami`). Run the two `sudo` commands separately — the `tee` heredoc first, then `daemon-reload`. After user confirms setfacl ran, re-run the service step.
 
+**If SERVICE_LOADED=true but verify shows SERVICE=stopped:**
+The plist PATH may be missing Homebrew's bin directory. On macOS with Homebrew, the `container` (Apple Container) or `docker` binary lives in `/opt/homebrew/bin`. Check and fix the plist:
+
+```bash
+grep '/opt/homebrew/bin' ~/Library/LaunchAgents/com.nanoclaw.plist || \
+  sed -i '' 's|/usr/local/bin|/opt/homebrew/bin:/usr/local/bin|' ~/Library/LaunchAgents/com.nanoclaw.plist
+```
+
+Then unload and reload (not just kickstart — kickstart doesn't re-read the plist):
+
+```bash
+launchctl unload ~/Library/LaunchAgents/com.nanoclaw.plist
+launchctl load ~/Library/LaunchAgents/com.nanoclaw.plist
+```
+
 **If SERVICE_LOADED=false:**
 - Read `logs/setup.log` for the error.
 - macOS: check `launchctl list | grep nanoclaw`. If PID=`-` and status non-zero, read `logs/nanoclaw.error.log`.

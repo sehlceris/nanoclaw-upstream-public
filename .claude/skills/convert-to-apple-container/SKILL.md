@@ -33,9 +33,24 @@ container --version && echo "Apple Container ready" || echo "Install Apple Conta
 If not installed:
 - Download from https://github.com/apple/container/releases
 - Install the `.pkg` file
+- Or: `brew install container`
 - Verify: `container --version`
 
 Apple Container requires macOS. It does not work on Linux.
+
+### Required first-run setup
+
+Before building images, Apple Container needs a Linux kernel and Rosetta (on Apple Silicon):
+
+```bash
+# Install Rosetta for x86 emulation (Apple Silicon only)
+softwareupdate --install-rosetta --agree-to-license
+
+# Install the recommended Linux kernel
+container system kernel set --recommended
+```
+
+Without these, `container build` will fail with "Rosetta is not installed" or "default kernel not configured".
 
 ## Phase 1: Pre-flight
 
@@ -163,6 +178,9 @@ container builder stop && container builder rm && container builder start
 
 **Container can't write to mounted directories:**
 Check directory permissions on the host. The container runs as uid 1000.
+
+**Container can't reach credential proxy (ENOTFOUND):**
+Apple Container VMs use bridged networking (`192.168.64.x`), not Docker's `host.docker.internal`. The skill branch sets `CONTAINER_HOST_GATEWAY` to `192.168.64.1` (the bridge gateway) and binds the credential proxy to `0.0.0.0` instead of `127.0.0.1`. If you see ENOTFOUND errors after converting, ensure `src/container-runtime.ts` uses the gateway IP for Apple Container, not `host.docker.internal`.
 
 ## Summary of Changed Files
 
